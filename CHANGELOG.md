@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- Hotkeys that are assigned to more than one command are marked in red, with a tooltip naming the other command, the same way Obsidian's own Hotkeys tab marks conflicts.
+- Conflicts are worked out per operating system: Ctrl and Command count as the same key on Windows and Linux only where they really are.
+- A command that collides with a listed one is added to the table, so both sides of a conflict are visible.
+
 ## 1.0.4
 
 - Copying a whole profile from another operating system moved out of the toolbar into its own section above the table, with a destructive button and a warning.

@@ -78,6 +78,16 @@ export function hotkeyId(hotkey: HotkeyDef): string {
 }
 
 /**
+ * Identity of the physical shortcut on one OS. "Mod" is Command on macOS and Ctrl elsewhere,
+ * so "Mod+N" and "Ctrl+N" are the same shortcut on Windows but different ones on macOS.
+ */
+export function pressedId(os: OsId, hotkey: HotkeyDef): string {
+  const primary = os === "mac" ? "Meta" : "Ctrl";
+  const mods = [...new Set((hotkey.modifiers ?? []).map((m) => (m === "Mod" ? primary : m)))].sort().join(",");
+  return `${mods}|${effectiveKey(hotkey).toLowerCase()}`;
+}
+
+/**
  * Turns Obsidian's compiled modifier string for a key event ("Ctrl,Shift") back into
  * stored modifiers. The platform's primary modifier becomes "Mod", as Obsidian itself stores it.
  */

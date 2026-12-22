@@ -84,8 +84,11 @@
 
 /* Read-only chips have no delete icon, so even out the padding the icon would take. */
 .os-hotkeys-table td.is-inactive .setting-hotkey {
-  color: var(--text-muted);
   padding-inline-end: var(--size-4-2);
+}
+
+.os-hotkeys-table td.is-inactive .setting-hotkey:not(.has-conflict) {
+  color: var(--text-muted);
 }
 
 .os-hotkeys-cell {

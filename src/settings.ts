@@ -19,6 +19,7 @@ import {
   hotkeyId,
   hotkeyParts,
   isBindable,
+  pressedId,
   type HotkeyDef,
   type OsId,
 } from "./format";
@@ -164,6 +165,18 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     const ids = new Set<string>(this.pinned);
     for (const view of views) for (const id of Object.keys(view.keys)) ids.add(id);
 
+    // Which commands answer to each shortcut on each OS, counting defaults, as the built-in tab does.
+    const pressed = columns.map((os, i) => this.pressedMap(os, views[i]));
+    // A command that collides with a listed one is listed too, so both sides of a conflict are visible.
+    for (const id of [...ids]) {
+      if (!plugin.findCommand(id)) continue;
+      columns.forEach((os, i) => {
+        for (const hotkey of this.hotkeysIn(views[i], id)) {
+          for (const other of pressed[i].get(pressedId(os, hotkey)) ?? []) ids.add(other);
+        }
+      });
+    }
+
     const query = this.filter.trim().toLowerCase();
     const rows = [...ids]
       .map((id) => ({ id, command: plugin.findCommand(id) }))
@@ -205,9 +218,27 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
       }
       columns.forEach((os, i) => {
         const td = tr.createEl("td", { cls: os === plugin.os ? "is-active" : "is-inactive" });
-        this.renderCell(td, id, os, views[i], columns, views);
+        this.renderCell(td, id, os, views[i], columns, views, pressed[i]);
       });
     }
+  }
+
+  /** The hotkeys a command has in a profile: its own if set there, otherwise the defaults. */
+  private hotkeysIn(view: ProfileView, id: string): HotkeyDef[] {
+    return has(view.keys, id) ? (view.keys[id] ?? []) : this.plugin.defaultHotkeys(id);
+  }
+
+  /** Shortcut → ids of the existing commands it triggers on that OS. */
+  private pressedMap(os: OsId, view: ProfileView): Map<string, string[]> {
+    const map = new Map<string, string[]>();
+    for (const { id } of this.plugin.listCommands()) {
+      for (const key of new Set(this.hotkeysIn(view, id).map((hotkey) => pressedId(os, hotkey)))) {
+        const list = map.get(key);
+        if (list) list.push(id);
+        else map.set(key, [id]);
+      }
+    }
+    return map;
   }
 
   private renderCell(
@@ -217,12 +248,13 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     view: ProfileView,
     columns: OsId[],
     views: ProfileView[],
+    pressed: Map<string, string[]>,
   ): void {
     const { plugin } = this;
     const active = os === plugin.os;
     const customized = has(view.keys, id);
-    const defaults = plugin.defaultHotkeys(id);
-    const effective = customized ? (view.keys[id] ?? []) : defaults;
+    const effective = this.hotkeysIn(view, id);
+    const known = plugin.findCommand(id) !== undefined;
 
     // Chips and buttons use the same elements and classes as Obsidian's own Hotkeys tab,
     // so they look and react to hover exactly like it, in any theme.
@@ -234,6 +266,17 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
         cls: "setting-hotkey",
         text: hotkeyParts(os, hotkey).join(os === "mac" ? " " : " + "),
       });
+      // Same marking and wording as the built-in tab: a red chip that names what it collides with.
+      const others = known ? (pressed.get(pressedId(os, hotkey)) ?? []).filter((other) => other !== id) : [];
+      if (others.length > 0) {
+        chip.addClass("has-conflict");
+        setTooltip(
+          chip,
+          others.length === 1
+            ? t("conflictOne", { command: plugin.findCommand(others[0])?.name ?? others[0] })
+            : t("conflictMany", { count: String(others.length) }),
+        );
+      }
       if (!active) continue;
       const remove = chip.createSpan({ cls: "setting-hotkey-icon setting-delete-hotkey" });
       setIcon(remove, "lucide-x");
