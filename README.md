@@ -65,6 +65,8 @@ npm install
 npm run dev
 ```
 
+To test in a real vault, put the path of that vault's plugin folder (for example `C:\Vault\.obsidian\plugins\os-hotkeys`) in a file named `.dev-target` next to `package.json`. `npm run dev` and `npm run build` then also copy `main.js`, `manifest.json` and `styles.css` there, and with the [Hot-Reload](https://github.com/pjeby/hot-reload) plugin enabled in that vault the plugin reloads on every change.
+
 `npm run lint` runs Obsidian's lint rules, `npm run build` type-checks and builds `main.js`, and `npm run package` also creates a zip of the plugin folder under `release/` for local testing.
 
 To release, add a section for the new version to `CHANGELOG.md`, run `npm version patch` (or `minor`, `major`), push, and publish a GitHub release whose tag equals the new version, without a `v` prefix. GitHub Actions then builds the plugin, attaches `main.js`, `manifest.json` and `styles.css` with build attestations, and uses the changelog section as the release notes.

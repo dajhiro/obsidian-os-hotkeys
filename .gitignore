@@ -6,6 +6,9 @@ main.js
 *.js.map
 release/
 
+# Path of a local test vault for `npm run dev` (differs per machine)
+.dev-target
+
 # Editor and OS files
 .vscode/
 .idea/
