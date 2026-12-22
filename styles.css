@@ -33,10 +33,14 @@
   min-width: 0;
 }
 
+/* Lines, corners and shapes follow the variables Obsidian's own settings rows read, so the table
+   changes with them on every platform (macOS, for one, uses rounder corners and a different shape). */
 .os-hotkeys-table-wrap {
+  --os-hotkeys-line: var(--setting-items-divider-color, var(--background-modifier-border));
   overflow-x: auto;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--os-hotkeys-line);
   border-radius: var(--radius-m);
+  corner-shape: var(--corner-shape, round);
 }
 
 /* Same text metrics as a built-in settings row, so chips and buttons size identically. */
@@ -52,7 +56,7 @@
   padding: var(--size-4-2) var(--size-4-3);
   text-align: start;
   vertical-align: middle;
-  border-bottom: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--os-hotkeys-line);
 }
 
 .os-hotkeys-table tbody tr:last-child td {
@@ -121,6 +125,7 @@
   display: inline-block;
   padding: 0 var(--size-4-2);
   border-radius: var(--radius-s);
+  corner-shape: var(--corner-shape, round);
   font-size: var(--font-ui-smaller);
   font-weight: var(--font-normal);
   line-height: 1.6;
@@ -134,7 +139,7 @@
 
 .os-hotkeys-tag {
   color: var(--text-faint);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--os-hotkeys-line);
 }
 
 .os-hotkeys-actions {
@@ -148,11 +153,8 @@
   padding: var(--size-2-2);
 }
 
-/* The one button the built-in tab has no counterpart for: shaped like its restore and add buttons.
-   Size, colour and hover come from .clickable-icon, as they do for those. */
-.os-hotkeys-copy-button {
-  border-radius: var(--radius-s);
-}
+/* The copy button has no counterpart in the built-in tab. It sets nothing of its own: size, corner,
+   colour and hover all come from .clickable-icon, the same place the restore and add buttons get them. */
 
 .os-hotkeys-placeholder {
   color: var(--text-muted);
