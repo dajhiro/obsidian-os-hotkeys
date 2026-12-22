@@ -62,7 +62,8 @@ npm run dev
 ## 릴리스
 
 `npm version patch`(또는 `minor`, `major`)를 실행하면 `package.json`, `manifest.json`, `versions.json`의 버전이 함께 올라가고 태그가 만들어집니다.
-태그를 푸시하면 GitHub Actions가 빌드해서 `main.js`, `manifest.json`, `styles.css`와 zip을 릴리스에 올립니다.
+태그를 푸시하거나 GitHub에서 같은 이름의 태그로 릴리스를 만들면, GitHub Actions가 빌드해서 `main.js`, `manifest.json`, `styles.css`와 zip을 릴리스에 올립니다.
+태그 이름은 `v` 없이 `manifest.json`의 버전과 같아야 합니다.
 
 ## 참고
 
