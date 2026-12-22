@@ -1,7 +1,7 @@
 {
   "id": "os-hotkeys",
   "name": "OS Hotkeys",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "minAppVersion": "1.15.1",
   "description": "Keep a separate hotkey profile per operating system (Windows, macOS, Linux) and switch automatically.",
   "author": "dajhiro",

@@ -6,6 +6,7 @@ import {
   Notice,
   PluginSettingTab,
   Scope,
+  SearchComponent,
   Setting,
   type SettingDefinitionItem,
   debounce,
@@ -17,7 +18,6 @@ import {
   decompileModifiers,
   hotkeyId,
   hotkeyParts,
-  hotkeySpoken,
   isBindable,
   type HotkeyDef,
   type OsId,
@@ -40,6 +40,7 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
   /** Rows kept visible for this visit even though they have no stored customization (yet, or any more). */
   private pinned = new Set<string>();
   private tableEl: HTMLElement | null = null;
+  private search: SearchComponent | null = null;
   private renderSeq = 0;
   private unsubscribe: (() => void) | null = null;
 
@@ -80,16 +81,14 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     root.createEl("p", { text: t("listNote"), cls: "os-hotkeys-muted" });
 
     const toolbar = root.createDiv("os-hotkeys-toolbar");
-    const search = toolbar.createEl("input", {
-      type: "search",
-      placeholder: t("filterPlaceholder"),
-      cls: "os-hotkeys-filter",
-    });
-    search.value = this.filter;
-    search.addEventListener("input", () => {
-      this.filter = search.value;
-      void this.renderTable();
-    });
+    const search = new SearchComponent(toolbar)
+      .setPlaceholder(t("filterPlaceholder"))
+      .setValue(this.filter)
+      .onChange((value) => {
+        this.filter = value;
+        void this.renderTable();
+      });
+    this.search = search;
 
     for (const other of this.columns()) {
       if (other === plugin.os) continue;
@@ -177,7 +176,7 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
       const tr = body.createEl("tr");
       const nameCell = tr.createEl("td", { cls: "os-hotkeys-col-command" });
       if (command) {
-        nameCell.createDiv({ text: command.name, cls: "os-hotkeys-command-name" });
+        nameCell.createDiv({ text: command.name, cls: "setting-item-name" });
       } else {
         nameCell.createDiv({ text: id, cls: "os-hotkeys-command-id" });
         nameCell.createDiv({ text: t("unknownCommand"), cls: "os-hotkeys-muted" });
@@ -203,42 +202,29 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     const defaults = plugin.defaultHotkeys(id);
     const effective = customized ? (view.keys[id] ?? []) : defaults;
 
+    // Chips and buttons use the same elements and classes as Obsidian's own Hotkeys tab,
+    // so they look and react to hover exactly like it, in any theme.
     const cell = td.createDiv("os-hotkeys-cell");
-    const list = cell.createDiv("os-hotkeys-keys");
+    const list = cell.createDiv("setting-command-hotkeys");
+    const capturing = active && this.capturingId === id;
     for (const hotkey of effective) {
-      const chip = list.createSpan({ cls: "os-hotkeys-chip" });
-      if (!customized) chip.addClass("is-default");
-      chip.createSpan({ text: hotkeyParts(os, hotkey).join(os === "mac" ? " " : " + ") });
-      chip.setAttr("aria-label", hotkeySpoken(os, hotkey));
-      if (active) {
-        const remove = chip.createSpan({ cls: "os-hotkeys-chip-remove" });
-        setIcon(remove, "x");
-        remove.setAttr("role", "button");
-        remove.setAttr("aria-label", t("removeHotkey"));
-        remove.addEventListener("click", () => void this.removeHotkey(id, hotkey));
-      }
-    }
-    if (effective.length === 0 && !(active && this.capturingId === id)) {
-      list.createSpan({ text: customized ? t("unbound") : t("none"), cls: "os-hotkeys-muted" });
-    }
-    if (!customized && effective.length > 0) list.createSpan({ text: t("defaultTag"), cls: "os-hotkeys-tag" });
-    if (!active) return;
-
-    if (this.capturingId === id) {
-      const capture = list.createSpan({ cls: "os-hotkeys-chip is-capturing" });
-      capture.createSpan({ text: t("pressKeys") });
-      const cancel = capture.createSpan({ cls: "os-hotkeys-chip-remove" });
-      setIcon(cancel, "x");
-      cancel.setAttr("role", "button");
-      cancel.setAttr("aria-label", t("cancelCapture"));
-      cancel.addEventListener("click", () => {
-        this.stopCapture();
-        void this.renderTable();
+      const chip = list.createSpan({
+        cls: "setting-hotkey",
+        text: hotkeyParts(os, hotkey).join(os === "mac" ? " " : " + "),
       });
+      if (!active) continue;
+      const remove = chip.createSpan({ cls: "setting-hotkey-icon setting-delete-hotkey" });
+      setIcon(remove, "lucide-x");
+      setTooltip(remove, t("removeHotkey"));
+      remove.addEventListener("click", () => void this.removeHotkey(id, hotkey));
     }
+    if (effective.length === 0 && !capturing) {
+      list.createSpan({ cls: "setting-hotkey mod-empty", text: t("unbound") });
+    }
+    if (!active) return;
+    if (capturing) list.createSpan({ cls: "setting-hotkey mod-active", text: t("pressKeys") });
 
     const actions = cell.createDiv("os-hotkeys-actions");
-    this.actionButton(actions, "plus", t("addHotkey"), () => this.startCapture(id));
 
     // Offer "use the other OS's setting" only where the two actually differ.
     const sources = columns
@@ -251,11 +237,11 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
       });
     if (sources.length === 1) {
       const [{ other, view: otherView }] = sources;
-      this.actionButton(actions, "copy", t("copyFrom", { os: OS_LABEL[other] }), () =>
+      this.iconButton(actions, "os-hotkeys-copy-button", "lucide-copy", t("copyFrom", { os: OS_LABEL[other] }), () =>
         void this.copyFrom(id, otherView),
       );
     } else if (sources.length > 1) {
-      this.actionButton(actions, "copy", t("copyFrom", { os: "…" }), (evt) => {
+      this.iconButton(actions, "os-hotkeys-copy-button", "lucide-copy", t("copyFrom", { os: "…" }), (evt) => {
         const menu = new Menu();
         for (const { other, view: otherView } of sources) {
           menu.addItem((item) =>
@@ -266,15 +252,34 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
       });
     }
     if (customized) {
-      this.actionButton(actions, "rotate-ccw", t("restoreDefault"), () => void this.restoreDefault(id));
+      this.iconButton(actions, "setting-restore-hotkey-button", "lucide-rotate-ccw", t("restoreDefault"), () =>
+        void this.restoreDefault(id),
+      );
     }
+    const add = this.iconButton(actions, "setting-add-hotkey-button", "lucide-plus-circle", t("addHotkey"), () => {
+      // Like the built-in tab, a second click on the button stops recording.
+      if (this.capturingId === id) {
+        this.stopCapture();
+        void this.renderTable();
+      } else {
+        this.startCapture(id);
+      }
+    });
+    add.toggleClass("mod-active", capturing);
   }
 
-  private actionButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): void {
-    const button = parent.createEl("button", { cls: "clickable-icon os-hotkeys-action" });
+  private iconButton(
+    parent: HTMLElement,
+    cls: string,
+    icon: string,
+    label: string,
+    onClick: (evt: MouseEvent) => void,
+  ): HTMLElement {
+    const button = parent.createSpan({ cls: `clickable-icon ${cls}` });
     setIcon(button, icon);
-    button.setAttr("aria-label", label);
+    setTooltip(button, label);
     button.addEventListener("click", onClick);
+    return button;
   }
 
   // ---- changes to this OS's profile ----------------------------------------------------------
@@ -323,8 +328,7 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     new CommandPicker(this.app, this.plugin.listCommands(), (command) => {
       this.pinned.add(command.id);
       this.filter = "";
-      const search = this.containerEl.querySelector<HTMLInputElement>(".os-hotkeys-filter");
-      if (search) search.value = "";
+      this.search?.setValue("");
       this.startCapture(command.id);
     }).open();
   }
@@ -352,7 +356,7 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     this.captureScope = scope;
     this.app.keymap.pushScope(scope);
     void this.renderTable().then(() => {
-      this.tableEl?.querySelector(".os-hotkeys-chip.is-capturing")?.scrollIntoView({ block: "nearest" });
+      this.tableEl?.querySelector(".setting-hotkey.mod-active")?.scrollIntoView({ block: "nearest" });
     });
   }
 

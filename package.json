@@ -1,6 +1,6 @@
 {
   "name": "obsidian-os-hotkeys",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Separate Obsidian hotkey profiles per operating system.",
   "main": "main.js",
   "scripts": {

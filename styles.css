@@ -28,7 +28,7 @@
   margin: var(--size-4-3) 0;
 }
 
-.os-hotkeys-toolbar .os-hotkeys-filter {
+.os-hotkeys-toolbar .search-input-container {
   flex: 1 1 12em;
   min-width: 0;
 }
@@ -39,10 +39,12 @@
   border-radius: var(--radius-m);
 }
 
+/* Same text metrics as a built-in settings row, so chips and buttons size identically. */
 .os-hotkeys-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-ui-small);
+  font-size: var(--font-ui-medium);
+  line-height: var(--line-height-tight);
 }
 
 .os-hotkeys-table th,
@@ -58,6 +60,7 @@
 }
 
 .os-hotkeys-table th {
+  font-size: var(--font-ui-small);
   font-weight: var(--font-semibold);
   color: var(--text-muted);
   background-color: var(--background-secondary);
@@ -79,8 +82,10 @@
   background-color: var(--background-primary-alt);
 }
 
-.os-hotkeys-table td.is-inactive .os-hotkeys-chip {
+/* Read-only chips have no delete icon, so even out the padding the icon would take. */
+.os-hotkeys-table td.is-inactive .setting-hotkey {
   color: var(--text-muted);
+  padding-inline-end: var(--size-4-2);
 }
 
 .os-hotkeys-cell {
@@ -89,17 +94,13 @@
   gap: var(--size-4-2);
 }
 
-.os-hotkeys-cell > .os-hotkeys-keys {
+.os-hotkeys-cell > .setting-command-hotkeys {
   flex: 1 1 auto;
 }
 
 .os-hotkeys-cell > .os-hotkeys-actions {
   flex: none;
   margin-inline-start: auto;
-}
-
-.os-hotkeys-command-name {
-  color: var(--text-normal);
 }
 
 .os-hotkeys-command-id {
@@ -133,58 +134,21 @@
   border: 1px solid var(--background-modifier-border);
 }
 
-.os-hotkeys-keys {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--size-4-1) var(--size-4-2);
-}
-
-.os-hotkeys-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--size-2-2);
-  padding: var(--size-2-1) var(--size-4-2);
-  border-radius: var(--radius-s);
-  color: var(--text-normal);
-  background-color: var(--background-modifier-hover);
-  font-family: var(--font-interface);
-  white-space: nowrap;
-}
-
-.os-hotkeys-chip.is-default {
-  color: var(--text-muted);
-  background-color: transparent;
-  border: 1px dashed var(--background-modifier-border);
-}
-
-.os-hotkeys-chip.is-capturing {
-  color: var(--text-on-accent);
-  background-color: var(--interactive-accent);
-}
-
-.os-hotkeys-chip-remove {
-  display: inline-flex;
-  cursor: var(--cursor);
-  opacity: 0.6;
-  --icon-size: var(--icon-xs);
-}
-
-.os-hotkeys-chip-remove:hover {
-  opacity: 1;
-}
-
 .os-hotkeys-actions {
   display: flex;
-  gap: var(--size-2-1);
+  align-items: center;
+  gap: var(--size-4-2);
 }
 
-.os-hotkeys-actions .os-hotkeys-action {
-  --icon-size: var(--icon-s);
+/* Built-in rows get this from .setting-item-control. */
+.os-hotkeys-actions .clickable-icon {
   padding: var(--size-2-2);
-  height: auto;
-  box-shadow: none;
-  background-color: transparent;
+}
+
+/* The one button the built-in tab has no counterpart for: shaped like its restore and add buttons.
+   Size, colour and hover come from .clickable-icon, as they do for those. */
+.os-hotkeys-copy-button {
+  border-radius: var(--radius-s);
 }
 
 .os-hotkeys-placeholder {

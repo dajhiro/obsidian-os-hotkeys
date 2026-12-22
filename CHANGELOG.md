@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- The settings table uses the same hotkey chips, icon buttons and search box as Obsidian's own Hotkeys tab, including their hover states and labels.
+- Clicking the add button again stops recording a hotkey.
+
 ## 1.0.2
 
 - Release files now carry GitHub build attestations, and releases include notes.
