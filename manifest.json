@@ -1,0 +1,10 @@
+{
+  "id": "os-hotkeys",
+  "name": "OS Hotkeys",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Keep a separate hotkey profile per operating system (Windows, macOS, Linux) and switch automatically.",
+  "author": "dajhiro",
+  "isDesktopOnly": false,
+  "authorUrl": "https://github.com/dajhiro"
+}

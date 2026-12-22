@@ -1,0 +1,402 @@
+import {
+  type App,
+  FuzzySuggestModal,
+  Menu,
+  Modal,
+  Notice,
+  PluginSettingTab,
+  Scope,
+  Setting,
+  debounce,
+  setIcon,
+  setTooltip,
+} from "obsidian";
+import {
+  OS_LABEL,
+  decompileModifiers,
+  hotkeyId,
+  hotkeyParts,
+  hotkeySpoken,
+  isBindable,
+  type HotkeyDef,
+  type OsId,
+} from "./format";
+import { t } from "./i18n";
+import type OsHotkeysPlugin from "./main";
+import { profileName, type CommandInfo, type ProfileView } from "./main";
+
+const has = (map: object, key: string): boolean => Object.prototype.hasOwnProperty.call(map, key);
+
+function sameHotkeys(a: HotkeyDef[], b: HotkeyDef[]): boolean {
+  return a.length === b.length && a.every((h, i) => hotkeyId(h) === hotkeyId(b[i]));
+}
+
+export class OsHotkeysSettingTab extends PluginSettingTab {
+  private filter = "";
+  private capturingId: string | null = null;
+  private captureScope: Scope | null = null;
+  /** Rows kept visible for this visit even though they have no stored customization (yet, or any more). */
+  private pinned = new Set<string>();
+  private tableEl: HTMLElement | null = null;
+  private renderSeq = 0;
+  private unsubscribe: (() => void) | null = null;
+
+  private requestRender = debounce(() => void this.renderTable(), 80, true);
+
+  constructor(
+    app: App,
+    private plugin: OsHotkeysPlugin,
+  ) {
+    super(app, plugin);
+  }
+
+  /** Windows and macOS are always shown; Linux joins only when this device runs it. */
+  private columns(): OsId[] {
+    return this.plugin.os === "linux" ? ["win", "mac", "linux"] : ["win", "mac"];
+  }
+
+  display(): void {
+    const { containerEl, plugin } = this;
+    containerEl.empty();
+    containerEl.addClass("os-hotkeys-settings");
+
+    const os = OS_LABEL[plugin.os];
+    const intro = containerEl.createDiv("os-hotkeys-intro");
+    intro.createEl("p", { text: t("intro", { os, file: `${profileName(plugin.os)}.json` }) });
+    intro.createEl("p", { text: t("listNote"), cls: "os-hotkeys-muted" });
+
+    const toolbar = containerEl.createDiv("os-hotkeys-toolbar");
+    const search = toolbar.createEl("input", {
+      type: "search",
+      placeholder: t("filterPlaceholder"),
+      cls: "os-hotkeys-filter",
+    });
+    search.value = this.filter;
+    search.addEventListener("input", () => {
+      this.filter = search.value;
+      void this.renderTable();
+    });
+
+    for (const other of this.columns()) {
+      if (other === plugin.os) continue;
+      toolbar
+        .createEl("button", { text: t("copyAllFrom", { os: OS_LABEL[other] }) })
+        .addEventListener("click", () => this.confirmCopyAll(other));
+    }
+    toolbar
+      .createEl("button", { text: t("addCommand"), cls: "mod-cta" })
+      .addEventListener("click", () => this.pickCommand());
+
+    this.tableEl = containerEl.createDiv("os-hotkeys-table-wrap");
+    this.unsubscribe?.();
+    this.unsubscribe = plugin.onProfilesChanged(() => {
+      // Don't pull the row out from under someone who is recording a hotkey.
+      if (!this.capturingId) this.requestRender();
+    });
+    void this.renderTable();
+  }
+
+  hide(): void {
+    this.stopCapture();
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    this.pinned.clear();
+    this.tableEl = null;
+  }
+
+  private async renderTable(): Promise<void> {
+    const seq = ++this.renderSeq;
+    const { plugin } = this;
+    const columns = this.columns();
+    const views = await Promise.all(columns.map((os) => plugin.readProfile(os)));
+    const wrap = this.tableEl;
+    if (seq !== this.renderSeq || !wrap) return;
+    wrap.empty();
+
+    const ids = new Set<string>(this.pinned);
+    for (const view of views) for (const id of Object.keys(view.keys)) ids.add(id);
+
+    const query = this.filter.trim().toLowerCase();
+    const rows = [...ids]
+      .map((id) => ({ id, command: plugin.findCommand(id) }))
+      .filter(({ id, command }) => !query || `${command?.name ?? ""} ${id}`.toLowerCase().includes(query))
+      .sort((a, b) => (a.command?.name ?? a.id).localeCompare(b.command?.name ?? b.id));
+
+    const table = wrap.createEl("table", { cls: "os-hotkeys-table" });
+    const headRow = table.createEl("thead").createEl("tr");
+    headRow.createEl("th", { text: t("colCommand"), cls: "os-hotkeys-col-command" });
+    columns.forEach((os, i) => {
+      const active = os === plugin.os;
+      const th = headRow.createEl("th", { cls: active ? "is-active" : "is-inactive" });
+      th.createSpan({ text: OS_LABEL[os], cls: "os-hotkeys-os-name" });
+      if (active) {
+        th.createSpan({ text: t("thisDevice"), cls: "os-hotkeys-badge" });
+      } else if (views[i].source === "shared") {
+        const note = th.createSpan({ text: t("noProfile"), cls: "os-hotkeys-tag" });
+        setTooltip(note, t("notSplitYet"));
+      }
+    });
+
+    const body = table.createEl("tbody");
+    if (rows.length === 0) {
+      body
+        .createEl("tr")
+        .createEl("td", { text: ids.size === 0 ? t("empty") : t("noMatch"), cls: "os-hotkeys-placeholder" })
+        .setAttr("colspan", String(columns.length + 1));
+      return;
+    }
+
+    for (const { id, command } of rows) {
+      const tr = body.createEl("tr");
+      const nameCell = tr.createEl("td", { cls: "os-hotkeys-col-command" });
+      if (command) {
+        nameCell.createDiv({ text: command.name, cls: "os-hotkeys-command-name" });
+      } else {
+        nameCell.createDiv({ text: id, cls: "os-hotkeys-command-id" });
+        nameCell.createDiv({ text: t("unknownCommand"), cls: "os-hotkeys-muted" });
+      }
+      columns.forEach((os, i) => {
+        const td = tr.createEl("td", { cls: os === plugin.os ? "is-active" : "is-inactive" });
+        this.renderCell(td, id, os, views[i], columns, views);
+      });
+    }
+  }
+
+  private renderCell(
+    td: HTMLElement,
+    id: string,
+    os: OsId,
+    view: ProfileView,
+    columns: OsId[],
+    views: ProfileView[],
+  ): void {
+    const { plugin } = this;
+    const active = os === plugin.os;
+    const customized = has(view.keys, id);
+    const defaults = plugin.defaultHotkeys(id);
+    const effective = customized ? (view.keys[id] ?? []) : defaults;
+
+    const cell = td.createDiv("os-hotkeys-cell");
+    const list = cell.createDiv("os-hotkeys-keys");
+    for (const hotkey of effective) {
+      const chip = list.createSpan({ cls: "os-hotkeys-chip" });
+      if (!customized) chip.addClass("is-default");
+      chip.createSpan({ text: hotkeyParts(os, hotkey).join(os === "mac" ? " " : " + ") });
+      chip.setAttr("aria-label", hotkeySpoken(os, hotkey));
+      if (active) {
+        const remove = chip.createSpan({ cls: "os-hotkeys-chip-remove" });
+        setIcon(remove, "x");
+        remove.setAttr("role", "button");
+        remove.setAttr("aria-label", t("removeHotkey"));
+        remove.addEventListener("click", () => void this.removeHotkey(id, hotkey));
+      }
+    }
+    if (effective.length === 0 && !(active && this.capturingId === id)) {
+      list.createSpan({ text: customized ? t("unbound") : t("none"), cls: "os-hotkeys-muted" });
+    }
+    if (!customized && effective.length > 0) list.createSpan({ text: t("defaultTag"), cls: "os-hotkeys-tag" });
+    if (!active) return;
+
+    if (this.capturingId === id) {
+      const capture = list.createSpan({ cls: "os-hotkeys-chip is-capturing" });
+      capture.createSpan({ text: t("pressKeys") });
+      const cancel = capture.createSpan({ cls: "os-hotkeys-chip-remove" });
+      setIcon(cancel, "x");
+      cancel.setAttr("role", "button");
+      cancel.setAttr("aria-label", t("cancelCapture"));
+      cancel.addEventListener("click", () => {
+        this.stopCapture();
+        void this.renderTable();
+      });
+    }
+
+    const actions = cell.createDiv("os-hotkeys-actions");
+    this.actionButton(actions, "plus", t("addHotkey"), () => this.startCapture(id));
+
+    // Offer "use the other OS's setting" only where the two actually differ.
+    const sources = columns
+      .map((other, i) => ({ other, view: views[i] }))
+      .filter(({ other, view: otherView }) => {
+        if (other === os) return false;
+        const otherCustomized = has(otherView.keys, id);
+        if (otherCustomized !== customized) return true;
+        return customized && !sameHotkeys(otherView.keys[id] ?? [], effective);
+      });
+    if (sources.length === 1) {
+      const [{ other, view: otherView }] = sources;
+      this.actionButton(actions, "copy", t("copyFrom", { os: OS_LABEL[other] }), () =>
+        void this.copyFrom(id, otherView),
+      );
+    } else if (sources.length > 1) {
+      this.actionButton(actions, "copy", t("copyFrom", { os: "…" }), (evt) => {
+        const menu = new Menu();
+        for (const { other, view: otherView } of sources) {
+          menu.addItem((item) =>
+            item.setTitle(t("copyFrom", { os: OS_LABEL[other] })).onClick(() => void this.copyFrom(id, otherView)),
+          );
+        }
+        menu.showAtMouseEvent(evt);
+      });
+    }
+    if (customized) {
+      this.actionButton(actions, "rotate-ccw", t("restoreDefault"), () => void this.restoreDefault(id));
+    }
+  }
+
+  private actionButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): void {
+    const button = parent.createEl("button", { cls: "clickable-icon os-hotkeys-action" });
+    setIcon(button, icon);
+    button.setAttr("aria-label", label);
+    button.addEventListener("click", onClick);
+  }
+
+  // ---- changes to this OS's profile ----------------------------------------------------------
+
+  private effectiveHotkeys(id: string): HotkeyDef[] {
+    return this.plugin.customHotkeys(id) ?? this.plugin.defaultHotkeys(id);
+  }
+
+  private async removeHotkey(id: string, hotkey: HotkeyDef): Promise<void> {
+    const target = hotkeyId(hotkey);
+    const next = this.effectiveHotkeys(id).filter((h) => hotkeyId(h) !== target);
+    this.pinned.add(id);
+    if (next.length === 0 && this.plugin.defaultHotkeys(id).length === 0) {
+      // Nothing left and nothing to suppress: same as never having customized it.
+      await this.plugin.resetHotkeys(id);
+    } else {
+      await this.plugin.setHotkeys(id, next);
+    }
+    await this.renderTable();
+  }
+
+  private async restoreDefault(id: string): Promise<void> {
+    this.pinned.add(id);
+    await this.plugin.resetHotkeys(id);
+    await this.renderTable();
+  }
+
+  private async copyFrom(id: string, source: ProfileView): Promise<void> {
+    this.pinned.add(id);
+    if (has(source.keys, id)) await this.plugin.setHotkeys(id, source.keys[id] ?? []);
+    else await this.plugin.resetHotkeys(id);
+    await this.renderTable();
+  }
+
+  private confirmCopyAll(source: OsId): void {
+    const names = { source: OS_LABEL[source], target: OS_LABEL[this.plugin.os] };
+    new ConfirmModal(this.app, t("copyAllConfirmTitle", names), t("copyAllConfirmBody", names), async () => {
+      const view = await this.plugin.readProfile(source);
+      await this.plugin.replaceProfile(view.keys);
+      new Notice(t("copiedAll", names));
+      await this.renderTable();
+    }).open();
+  }
+
+  private pickCommand(): void {
+    new CommandPicker(this.app, this.plugin.listCommands(), (command) => {
+      this.pinned.add(command.id);
+      this.filter = "";
+      const search = this.containerEl.querySelector<HTMLInputElement>(".os-hotkeys-filter");
+      if (search) search.value = "";
+      this.startCapture(command.id);
+    }).open();
+  }
+
+  // ---- recording a hotkey --------------------------------------------------------------------
+
+  private startCapture(id: string): void {
+    this.stopCapture();
+    this.capturingId = id;
+    // A scope with no parent swallows every key while recording, exactly like Obsidian's own recorder.
+    const scope = new Scope();
+    scope.register(null, null, (evt, ctx) => {
+      if (evt.isComposing || evt.keyCode === 229) return false;
+      const isMac = this.plugin.os === "mac";
+      const modifiers = decompileModifiers(ctx.modifiers, isMac);
+      const key = ctx.vkey;
+      if (modifiers.length === 0 && key === "Escape") {
+        this.stopCapture();
+        void this.renderTable();
+        return false;
+      }
+      if (isBindable(modifiers, key)) void this.commitCapture(id, { modifiers, key });
+      return false;
+    });
+    this.captureScope = scope;
+    this.app.keymap.pushScope(scope);
+    void this.renderTable().then(() => {
+      this.tableEl?.querySelector(".os-hotkeys-chip.is-capturing")?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  private stopCapture(): void {
+    if (this.captureScope) this.app.keymap.popScope(this.captureScope);
+    this.captureScope = null;
+    this.capturingId = null;
+  }
+
+  private async commitCapture(id: string, hotkey: HotkeyDef): Promise<void> {
+    this.stopCapture();
+    const current = this.effectiveHotkeys(id);
+    if (current.some((h) => hotkeyId(h) === hotkeyId(hotkey))) {
+      new Notice(t("alreadyAssigned"));
+    } else {
+      await this.plugin.setHotkeys(id, [...current, hotkey]);
+    }
+    await this.renderTable();
+  }
+}
+
+class CommandPicker extends FuzzySuggestModal<CommandInfo> {
+  constructor(
+    app: App,
+    private commands: CommandInfo[],
+    private onPick: (command: CommandInfo) => void,
+  ) {
+    super(app);
+    this.setPlaceholder(t("pickCommand"));
+  }
+
+  getItems(): CommandInfo[] {
+    return this.commands;
+  }
+
+  getItemText(command: CommandInfo): string {
+    return command.name;
+  }
+
+  onChooseItem(command: CommandInfo): void {
+    this.onPick(command);
+  }
+}
+
+class ConfirmModal extends Modal {
+  constructor(
+    app: App,
+    private heading: string,
+    private body: string,
+    private onConfirm: () => Promise<void>,
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    this.setTitle(this.heading);
+    this.contentEl.createEl("p", { text: this.body });
+    new Setting(this.contentEl)
+      .addButton((button) =>
+        button
+          .setButtonText(t("copyAllConfirm"))
+          .setWarning()
+          .onClick(async () => {
+            this.close();
+            await this.onConfirm();
+          }),
+      )
+      .addButton((button) => button.setButtonText(t("cancel")).onClick(() => this.close()));
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}

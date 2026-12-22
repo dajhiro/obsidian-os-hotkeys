@@ -1,0 +1,181 @@
+.os-hotkeys-intro p {
+  margin: 0 0 var(--size-4-1);
+}
+
+.os-hotkeys-muted {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+.os-hotkeys-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-2);
+  margin: var(--size-4-4) 0 var(--size-4-3);
+}
+
+.os-hotkeys-toolbar .os-hotkeys-filter {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+
+.os-hotkeys-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.os-hotkeys-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-ui-small);
+}
+
+.os-hotkeys-table th,
+.os-hotkeys-table td {
+  padding: var(--size-4-2) var(--size-4-3);
+  text-align: start;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.os-hotkeys-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.os-hotkeys-table th {
+  font-weight: var(--font-semibold);
+  color: var(--text-muted);
+  background-color: var(--background-secondary);
+  white-space: nowrap;
+}
+
+.os-hotkeys-table .os-hotkeys-col-command {
+  width: 30%;
+  min-width: 9em;
+}
+
+/* The OS this device runs is the editable column; the others are reference only. */
+.os-hotkeys-table th.is-active {
+  color: var(--text-normal);
+  box-shadow: inset 0 -2px 0 var(--interactive-accent);
+}
+
+.os-hotkeys-table td.is-active {
+  background-color: var(--background-primary-alt);
+}
+
+.os-hotkeys-table td.is-inactive .os-hotkeys-chip {
+  color: var(--text-muted);
+}
+
+.os-hotkeys-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.os-hotkeys-cell > .os-hotkeys-keys {
+  flex: 1 1 auto;
+}
+
+.os-hotkeys-cell > .os-hotkeys-actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.os-hotkeys-command-name {
+  color: var(--text-normal);
+}
+
+.os-hotkeys-command-id {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  word-break: break-all;
+}
+
+.os-hotkeys-os-name {
+  margin-inline-end: var(--size-4-2);
+}
+
+.os-hotkeys-badge,
+.os-hotkeys-tag {
+  display: inline-block;
+  padding: 0 var(--size-4-2);
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-normal);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.os-hotkeys-badge {
+  color: var(--text-on-accent);
+  background-color: var(--interactive-accent);
+}
+
+.os-hotkeys-tag {
+  color: var(--text-faint);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.os-hotkeys-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-1) var(--size-4-2);
+}
+
+.os-hotkeys-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  padding: var(--size-2-1) var(--size-4-2);
+  border-radius: var(--radius-s);
+  color: var(--text-normal);
+  background-color: var(--background-modifier-hover);
+  font-family: var(--font-interface);
+  white-space: nowrap;
+}
+
+.os-hotkeys-chip.is-default {
+  color: var(--text-muted);
+  background-color: transparent;
+  border: 1px dashed var(--background-modifier-border);
+}
+
+.os-hotkeys-chip.is-capturing {
+  color: var(--text-on-accent);
+  background-color: var(--interactive-accent);
+}
+
+.os-hotkeys-chip-remove {
+  display: inline-flex;
+  cursor: var(--cursor);
+  opacity: 0.6;
+  --icon-size: var(--icon-xs);
+}
+
+.os-hotkeys-chip-remove:hover {
+  opacity: 1;
+}
+
+.os-hotkeys-actions {
+  display: flex;
+  gap: var(--size-2-1);
+}
+
+.os-hotkeys-actions .os-hotkeys-action {
+  --icon-size: var(--icon-s);
+  padding: var(--size-2-2);
+  height: auto;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+.os-hotkeys-placeholder {
+  color: var(--text-muted);
+  text-align: center;
+  padding: var(--size-4-6) var(--size-4-3);
+}

@@ -1,0 +1,31 @@
+{
+  "name": "obsidian-os-hotkeys",
+  "version": "1.0.0",
+  "description": "Separate Obsidian hotkey profiles per operating system.",
+  "main": "main.js",
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "version": "node version-bump.mjs && git add manifest.json versions.json"
+  },
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "monkey-around": "^3.0.0",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "hotkeys"
+  ],
+  "author": "dajhiro",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dajhiro/obsidian-os-hotkeys.git"
+  }
+}

@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Build output (attached to GitHub releases, not committed)
+main.js
+*.js.map
+release/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+data.json
