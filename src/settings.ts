@@ -64,12 +64,39 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
    */
   getSettingDefinitions(): SettingDefinitionItem[] {
     const { plugin } = this;
+    const target = OS_LABEL[plugin.os];
     return [
+      // Replacing a whole profile is rare and cannot be undone, so it sits in its own
+      // section, away from the everyday controls, with a destructive button.
       {
-        name: t("heading"),
-        desc: t("intro", { os: OS_LABEL[plugin.os], file: `${profileName(plugin.os)}.json` }),
-        aliases: ["hotkey", "shortcut", "Windows", "macOS", "Linux", "단축키"],
-        render: (setting) => this.renderInto(setting),
+        type: "group",
+        heading: t("copyAllHeading"),
+        items: this.columns()
+          .filter((other) => other !== plugin.os)
+          .map((other) => ({
+            name: t("copyAllFrom", { os: OS_LABEL[other] }),
+            desc: t("copyAllWarning", { target }),
+            aliases: ["copy", "import", "복사", "가져오기"],
+            render: (setting: Setting) => {
+              setting.addButton((button) =>
+                button
+                  .setButtonText(t("copyAllButton"))
+                  .setDestructive()
+                  .onClick(() => void this.confirmCopyAll(other)),
+              );
+            },
+          })),
+      },
+      {
+        type: "group",
+        items: [
+          {
+            name: t("heading"),
+            desc: t("intro", { os: target, file: `${profileName(plugin.os)}.json` }),
+            aliases: ["hotkey", "shortcut", "Windows", "macOS", "Linux", "단축키"],
+            render: (setting: Setting) => this.renderInto(setting),
+          },
+        ],
       },
     ];
   }
@@ -90,12 +117,6 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
       });
     this.search = search;
 
-    for (const other of this.columns()) {
-      if (other === plugin.os) continue;
-      toolbar
-        .createEl("button", { text: t("copyAllFrom", { os: OS_LABEL[other] }) })
-        .addEventListener("click", () => this.confirmCopyAll(other));
-    }
     toolbar
       .createEl("button", { text: t("addCommand"), cls: "mod-cta" })
       .addEventListener("click", () => this.pickCommand());
@@ -314,10 +335,18 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     await this.renderTable();
   }
 
-  private confirmCopyAll(source: OsId): void {
-    const names = { source: OS_LABEL[source], target: OS_LABEL[this.plugin.os] };
-    new ConfirmModal(this.app, t("copyAllConfirmTitle", names), t("copyAllConfirmBody", names), async () => {
-      const view = await this.plugin.readProfile(source);
+  private async confirmCopyAll(source: OsId): Promise<void> {
+    const view = await this.plugin.readProfile(source);
+    const current = await this.plugin.readProfile(this.plugin.os);
+    const names = {
+      source: OS_LABEL[source],
+      target: OS_LABEL[this.plugin.os],
+      count: String(Object.keys(current.keys).length),
+      sourceCount: String(Object.keys(view.keys).length),
+    };
+    const body = [t("copyAllConfirmBody", names)];
+    if (view.source === "shared") body.push(t("copyAllSharedNote", names));
+    new ConfirmModal(this.app, t("copyAllConfirmTitle", names), body, t("copyAllIrreversible"), async () => {
       await this.plugin.replaceProfile(view.keys);
       new Notice(t("copiedAll", names));
       await this.renderTable();
@@ -405,7 +434,8 @@ class ConfirmModal extends Modal {
   constructor(
     app: App,
     private heading: string,
-    private body: string,
+    private body: string[],
+    private warning: string,
     private onConfirm: () => Promise<void>,
   ) {
     super(app);
@@ -413,12 +443,14 @@ class ConfirmModal extends Modal {
 
   onOpen(): void {
     this.setTitle(this.heading);
-    this.contentEl.createEl("p", { text: this.body });
+    for (const text of this.body) this.contentEl.createEl("p", { text });
+    this.contentEl.createEl("p", { text: this.warning, cls: "mod-warning" });
     new Setting(this.contentEl)
       .addButton((button) =>
         button
           .setButtonText(t("copyAllConfirm"))
           .setDestructive()
+          .setCta()
           .onClick(async () => {
             this.close();
             await this.onConfirm();

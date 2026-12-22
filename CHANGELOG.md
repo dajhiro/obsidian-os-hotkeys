@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Copying a whole profile from another operating system moved out of the toolbar into its own section above the table, with a destructive button and a warning.
+- The confirmation dialog now says how many commands lose their hotkeys, that the other profile is left alone, and that the change cannot be undone.
+
 ## 1.0.3
 
 - The settings table uses the same hotkey chips, icon buttons and search box as Obsidian's own Hotkeys tab, including their hover states and labels.
