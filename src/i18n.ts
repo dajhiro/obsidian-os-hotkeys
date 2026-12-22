@@ -1,3 +1,5 @@
+import { getLanguage } from "obsidian";
+
 const en = {
   heading: "Hotkeys by operating system",
   intro:
@@ -68,15 +70,7 @@ const ko: Strings = {
   alreadyAssigned: "이 명령에 이미 지정된 단축키입니다.",
 };
 
-function language(): string {
-  try {
-    return window.localStorage.getItem("language") || "en";
-  } catch {
-    return "en";
-  }
-}
-
 export function t(key: keyof Strings, vars: Record<string, string> = {}): string {
-  const table = language().startsWith("ko") ? ko : en;
+  const table = getLanguage().startsWith("ko") ? ko : en;
   return table[key].replace(/\{(\w+)\}/g, (_, name: string) => vars[name] ?? "");
 }

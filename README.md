@@ -1,53 +1,61 @@
 # OS Hotkeys
 
-Keep a separate hotkey profile per operating system in Obsidian. A shortcut set as `Command + N` on macOS no longer turns into `Ctrl + N` on Windows: each OS reads and writes its own `hotkeys-<os>.json`.
+Keep a separate hotkey profile per operating system in Obsidian.
 
-Obsidian 단축키를 운영체제별로 따로 관리하는 플러그인입니다.
-macOS에서 `Command + N`으로 지정한 단축키가 Windows에서 `Ctrl + N`으로 따라오는 문제를 없앱니다.
+Obsidian stores `Command` on macOS and `Ctrl` on Windows as the same modifier, so a shortcut set as `Command + N` on a Mac turns into `Ctrl + N` on a synced Windows machine. With this plugin each operating system has its own set of hotkeys, and switching between them needs no action from you.
 
-## 동작 방식
+![The settings tab with a Windows column and a macOS column](./docs/screenshot.png)
 
-Obsidian은 사용자 단축키를 `.obsidian/hotkeys.json` 하나에 저장합니다. 이 플러그인은 Obsidian이 그 파일 대신
-현재 OS의 파일을 읽고 쓰도록 바꿉니다.
+[한국어 설명](#한국어)
 
-| OS | 파일 |
+## How it works
+
+Obsidian keeps custom hotkeys in a single file, `.obsidian/hotkeys.json`. While the plugin is on, Obsidian reads and writes the file for the current operating system instead:
+
+| Operating system | File |
 | --- | --- |
 | Windows | `.obsidian/hotkeys-win.json` |
-| macOS (iPhone, iPad 포함) | `.obsidian/hotkeys-mac.json` |
-| Linux (Android 포함) | `.obsidian/hotkeys-linux.json` |
+| macOS, iPhone, iPad | `.obsidian/hotkeys-mac.json` |
+| Linux, Android | `.obsidian/hotkeys-linux.json` |
 
-- 파일을 바꿔치기하지 않습니다. Obsidian이 OS별 파일을 직접 바라보므로 전환 지연이 없습니다.
-- Obsidian 기본 **단축키** 설정에서 바꾼 내용도 현재 OS의 파일에만 저장됩니다.
-- 어떤 OS에서 처음 실행하면 기존 `hotkeys.json`을 복사해 그 OS의 파일을 만듭니다. 이후 `hotkeys.json`은 건드리지 않습니다.
-- 각 기기는 자기 OS의 파일만 씁니다. 동기화로 다른 기기에서 파일이 바뀌면 즉시 다시 읽어 적용합니다.
-- 플러그인을 끄면 Obsidian은 다시 `hotkeys.json`을 사용합니다.
+- Nothing is swapped on disk. Obsidian looks at the right file directly, so there is no delay when you open the vault on another OS.
+- Changes made in Obsidian's own **Hotkeys** settings are saved to the current OS's file only.
+- The first time an OS runs the plugin, its file starts as a copy of the existing `hotkeys.json`. After that, `hotkeys.json` is left untouched.
+- Each device writes only its own OS's file. When sync brings in a change to that file, it is applied right away.
+- Turn the plugin off and Obsidian goes back to `hotkeys.json`.
 
-## 설정 화면
+## Settings
 
-**설정 → OS Hotkeys**에 Windows와 macOS 열을 가진 표가 나옵니다(Linux에서 열면 Linux 열이 추가됩니다).
+**Settings → OS Hotkeys** shows a table with a Windows column and a macOS column. A Linux column is added when you open the vault on Linux.
 
-- 한 OS에서라도 직접 지정한 단축키가 있는 명령만 표시합니다.
-- 현재 기기의 OS 열만 편집할 수 있고, 다른 열은 참고용입니다.
-- 같은 단축키라도 Windows 열에는 `Ctrl + Shift + B`, macOS 열에는 `⌘ ⇧ B`로 표시됩니다.
-- 행마다 단축키 추가, 삭제, 다른 OS 설정 가져오기, 기본값 되돌리기를 할 수 있습니다.
+- Only commands with a customized hotkey on at least one OS are listed.
+- You can edit the column of the OS you are on. The other columns are for reference.
+- The same hotkey is written the way each OS shows it: `Ctrl + Shift + B` under Windows, `⌘ ⇧ B` under macOS.
+- For each command you can add or remove a hotkey, take over the other OS's setting, or restore the default.
 
-## 설치
+## Installation
 
-**릴리스에서 받기**
+Until the plugin is listed in the community directory, install it manually:
 
-1. [Releases](https://github.com/dajhiro/obsidian-os-hotkeys/releases/latest)에서 최신 버전의 `os-hotkeys-<버전>.zip`을 받습니다.
-2. 압축을 풀어 `os-hotkeys` 폴더를 보관소의 `.obsidian/plugins/` 아래에 넣습니다.
-3. Obsidian을 다시 시작하고 **설정 → 커뮤니티 플러그인**에서 **OS Hotkeys**를 켭니다.
+1. Download `os-hotkeys-<version>.zip` from the [latest release](https://github.com/dajhiro/obsidian-os-hotkeys/releases/latest).
+2. Unzip it and move the `os-hotkeys` folder into your vault's `.obsidian/plugins/` folder.
+3. Restart Obsidian and turn on **OS Hotkeys** under **Settings → Community plugins**.
 
-**BRAT으로 설치**: [BRAT](https://github.com/TfTHacker/obsidian42-brat) 플러그인에서 `dajhiro/obsidian-os-hotkeys`를 추가하면 업데이트까지 자동으로 받습니다.
+With [BRAT](https://github.com/TfTHacker/obsidian42-brat), add `dajhiro/obsidian-os-hotkeys` to get updates automatically.
 
-## 동기화
+## Syncing
 
-- **Obsidian Sync**: 설정 → Sync에서 **Core plugin settings**(코어 플러그인 설정)를 켜야 `hotkeys-*.json`이 동기화됩니다.
-  플러그인 자체를 다른 기기로 보내려면 **Active community plugin list**와 **Installed community plugins**도 켭니다.
-- iCloud, Syncthing, Git 등 폴더 단위 동기화는 별도 설정이 필요 없습니다.
+- **Obsidian Sync**: turn on **Core plugin settings** in the Sync settings so the `hotkeys-*.json` files are synced. To send the plugin itself to other devices, also turn on **Active community plugin list** and **Installed community plugins**.
+- Folder-based sync such as iCloud, Syncthing or Git needs no extra setup.
 
-## 개발
+## Good to know
+
+- The plugin works entirely inside your vault. It makes no network requests, collects no data and reads no files outside the vault.
+- Obsidian has no public API for custom hotkeys, so the plugin relies on undocumented internals (`app.hotkeyManager`, `vault.readConfigJson` and `vault.writeConfigJson`). A future Obsidian update could require a plugin update.
+- Default hotkeys shown in another OS's column are the defaults of the device you are on, which can differ from that OS's real defaults.
+- Tested with Obsidian 1.15.1 and 1.16.2.
+
+## Development
 
 ```bash
 npm install
@@ -57,19 +65,59 @@ npm install
 npm run dev
 ```
 
-`npm run build`는 타입 검사 후 `main.js`를 만들고, `npm run package`는 `release/os-hotkeys-<버전>.zip`까지 만듭니다.
+`npm run lint` runs Obsidian's lint rules, `npm run build` type-checks and builds `main.js`, and `npm run package` also creates `release/os-hotkeys-<version>.zip`.
 
-## 릴리스
+To release, run `npm version patch` (or `minor`, `major`), push, and publish a GitHub release whose tag equals the new version, without a `v` prefix. GitHub Actions then builds the plugin and attaches `main.js`, `manifest.json`, `styles.css` and the zip to that release.
 
-`npm version patch`(또는 `minor`, `major`)를 실행하면 `package.json`, `manifest.json`, `versions.json`의 버전이 함께 올라가고 태그가 만들어집니다.
-태그를 푸시하거나 GitHub에서 같은 이름의 태그로 릴리스를 만들면, GitHub Actions가 빌드해서 `main.js`, `manifest.json`, `styles.css`와 zip을 릴리스에 올립니다.
-태그 이름은 `v` 없이 `manifest.json`의 버전과 같아야 합니다.
-
-## 참고
-
-Obsidian의 비공개 내부 API(`app.hotkeyManager`, `vault.readConfigJson` / `writeConfigJson`)를 사용합니다.
-Obsidian 1.15.1과 1.16.2에서 동작을 확인했습니다. 이후 버전에서 내부 구조가 바뀌면 수정이 필요할 수 있습니다.
-
-## 라이선스
+## License
 
 [MIT](LICENSE)
+
+---
+
+## 한국어
+
+Obsidian 단축키를 운영체제별로 따로 관리하는 플러그인입니다. macOS에서 `Command + N`으로 지정한 단축키가 Windows에서 `Ctrl + N`으로 따라오는 문제를 없앱니다.
+
+### 동작 방식
+
+플러그인이 켜져 있는 동안 Obsidian은 `.obsidian/hotkeys.json` 대신 현재 OS의 파일을 읽고 씁니다.
+
+| OS | 파일 |
+| --- | --- |
+| Windows | `.obsidian/hotkeys-win.json` |
+| macOS, iPhone, iPad | `.obsidian/hotkeys-mac.json` |
+| Linux, Android | `.obsidian/hotkeys-linux.json` |
+
+- 파일을 바꿔치기하지 않습니다. Obsidian이 OS별 파일을 직접 바라보므로 전환 지연이 없습니다.
+- Obsidian 기본 **단축키** 설정에서 바꾼 내용도 현재 OS의 파일에만 저장됩니다.
+- 어떤 OS에서 처음 실행하면 기존 `hotkeys.json`을 복사해 그 OS의 파일을 만듭니다. 이후 `hotkeys.json`은 건드리지 않습니다.
+- 각 기기는 자기 OS의 파일만 씁니다. 동기화로 그 파일이 바뀌면 즉시 다시 읽어 적용합니다.
+- 플러그인을 끄면 Obsidian은 다시 `hotkeys.json`을 사용합니다.
+
+### 설정 화면
+
+**설정 → OS Hotkeys**에 Windows와 macOS 열을 가진 표가 나옵니다. Linux에서 열면 Linux 열이 추가됩니다.
+
+- 한 OS에서라도 직접 지정한 단축키가 있는 명령만 표시합니다.
+- 현재 기기의 OS 열만 편집할 수 있고, 다른 열은 참고용입니다.
+- 같은 단축키라도 Windows 열에는 `Ctrl + Shift + B`, macOS 열에는 `⌘ ⇧ B`로 표시됩니다.
+- 명령마다 단축키 추가, 삭제, 다른 OS 설정 가져오기, 기본값 되돌리기를 할 수 있습니다.
+
+### 설치
+
+1. [최신 릴리스](https://github.com/dajhiro/obsidian-os-hotkeys/releases/latest)에서 `os-hotkeys-<버전>.zip`을 받습니다.
+2. 압축을 풀어 `os-hotkeys` 폴더를 보관소의 `.obsidian/plugins/` 아래에 넣습니다.
+3. Obsidian을 다시 시작하고 **설정 → 커뮤니티 플러그인**에서 **OS Hotkeys**를 켭니다.
+
+[BRAT](https://github.com/TfTHacker/obsidian42-brat)에서는 `dajhiro/obsidian-os-hotkeys`를 추가하면 됩니다.
+
+### 동기화
+
+- **Obsidian Sync**: Sync 설정에서 **Core plugin settings**를 켜야 `hotkeys-*.json`이 동기화됩니다. 플러그인 자체를 다른 기기로 보내려면 **Active community plugin list**와 **Installed community plugins**도 켭니다.
+- iCloud, Syncthing, Git 등 폴더 단위 동기화는 별도 설정이 필요 없습니다.
+
+### 참고
+
+- 보관소 안에서만 동작합니다. 네트워크 요청, 데이터 수집, 보관소 밖 파일 접근이 없습니다.
+- Obsidian에 사용자 단축키용 공개 API가 없어 비공개 내부 API를 사용합니다. 이후 Obsidian 업데이트에 맞춰 플러그인 수정이 필요할 수 있습니다.

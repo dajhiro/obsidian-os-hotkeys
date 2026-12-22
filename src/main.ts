@@ -1,6 +1,7 @@
 import { Platform, Plugin, debounce } from "obsidian";
 import { around } from "monkey-around";
 import { cloneHotkeys, type HotkeyDef, type HotkeyMap, type OsId } from "./format";
+import { configVault, internals, type CommandInfo, type HotkeyManager } from "./internals";
 import { OsHotkeysSettingTab } from "./settings";
 
 const ALL_OS: OsId[] = ["win", "mac", "linux"];
@@ -23,22 +24,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-/** The parts of Obsidian's internal hotkey manager this plugin relies on. */
-interface HotkeyManager {
-  customKeys: HotkeyMap;
-  load(): Promise<void>;
-  save(): Promise<void>;
-  getHotkeys(id: string): HotkeyDef[] | undefined;
-  getDefaultHotkeys(id: string): HotkeyDef[] | undefined;
-  setHotkeys(id: string, hotkeys: HotkeyDef[]): void;
-  removeHotkeys(id: string): void;
-}
-
-export interface CommandInfo {
-  id: string;
-  name: string;
-}
-
 export interface ProfileView {
   keys: HotkeyMap;
   /** "own": the OS has its own profile file. "shared": none yet, so the shared hotkeys.json is shown. */
@@ -57,8 +42,7 @@ export default class OsHotkeysPlugin extends Plugin {
     this.patchConfigAccess();
     this.addSettingTab(new OsHotkeysSettingTab(this.app, this));
     // "raw" fires for every file change, including the config folder (Obsidian watches hotkeys.json the same way).
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.registerEvent((this.app.vault as any).on("raw", (path: string) => this.onRawChange(path)));
+    this.registerEvent(configVault(this.app.vault).on("raw", (path) => this.onRawChange(path)));
     // Hotkeys were already read from the shared file during startup; switch to this OS's profile now.
     await this.applyProfile();
   }
@@ -75,16 +59,14 @@ export default class OsHotkeysPlugin extends Plugin {
     try {
       await this.hotkeyManager.load();
       // The native menu bar (macOS) carries its own copy of the shortcuts.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (this.app as any).appMenuBarManager?.requestRender?.();
+      internals(this.app).appMenuBarManager?.requestRender?.();
     } catch (error) {
       console.error("OS Hotkeys: could not load hotkeys", error);
     }
   }
 
   private get hotkeyManager(): HotkeyManager {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.app as any).hotkeyManager as HotkeyManager;
+    return internals(this.app).hotkeyManager;
   }
 
   /**
@@ -93,23 +75,22 @@ export default class OsHotkeysPlugin extends Plugin {
    * hotkeys-<os>.json, so the built-in Hotkeys settings keep working and nothing is swapped on disk.
    */
   private patchConfigAccess(): void {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    const plugin = this;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.unpatch = around(this.app.vault as any, {
-      readConfigJson(next: (name: string) => Promise<unknown>) {
+    const ensureProfile = () => this.ensureProfile();
+    const activeName = () => profileName(this.os);
+    this.unpatch = around(configVault(this.app.vault), {
+      readConfigJson(next) {
         return async function (this: unknown, name: string): Promise<unknown> {
           if (name !== SHARED_NAME) return next.call(this, name);
-          await plugin.ensureProfile();
-          const data = await next.call(this, profileName(plugin.os));
+          await ensureProfile();
+          const data = await next.call(this, activeName());
           // On null the hotkey manager keeps what it has, which is right for a file that is
           // unreadable or half-written: never replace working hotkeys with nothing.
           return isRecord(data) ? data : null;
         };
       },
-      writeConfigJson(next: (name: string, data: unknown) => Promise<void>) {
+      writeConfigJson(next) {
         return function (this: unknown, name: string, data: unknown): Promise<void> {
-          return next.call(this, name === SHARED_NAME ? profileName(plugin.os) : name, data);
+          return next.call(this, name === SHARED_NAME ? activeName() : name, data);
         };
       },
     });
@@ -205,13 +186,10 @@ export default class OsHotkeysPlugin extends Plugin {
   }
 
   listCommands(): CommandInfo[] {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const commands = (this.app as any).commands?.commands as Record<string, CommandInfo> | undefined;
-    return commands ? Object.values(commands) : [];
+    return Object.values(internals(this.app).commands?.commands ?? {});
   }
 
   findCommand(id: string): CommandInfo | undefined {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (this.app as any).commands?.commands?.[id] as CommandInfo | undefined;
+    return internals(this.app).commands?.commands?.[id];
   }
 }

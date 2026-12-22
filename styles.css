@@ -1,5 +1,18 @@
-.os-hotkeys-intro p {
-  margin: 0 0 var(--size-4-1);
+/* The tab is a single custom-rendered setting: stack its heading and the table. */
+.setting-item.os-hotkeys-settings {
+  display: block;
+}
+
+.os-hotkeys-settings > .setting-item-control {
+  display: none;
+}
+
+.os-hotkeys-body {
+  margin-top: var(--size-4-2);
+}
+
+.os-hotkeys-body > p {
+  margin: 0;
 }
 
 .os-hotkeys-muted {
@@ -12,7 +25,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--size-4-2);
-  margin: var(--size-4-4) 0 var(--size-4-3);
+  margin: var(--size-4-3) 0;
 }
 
 .os-hotkeys-toolbar .os-hotkeys-filter {

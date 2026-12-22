@@ -7,6 +7,7 @@ import {
   PluginSettingTab,
   Scope,
   Setting,
+  type SettingDefinitionItem,
   debounce,
   setIcon,
   setTooltip,
@@ -23,7 +24,8 @@ import {
 } from "./format";
 import { t } from "./i18n";
 import type OsHotkeysPlugin from "./main";
-import { profileName, type CommandInfo, type ProfileView } from "./main";
+import type { CommandInfo } from "./internals";
+import { profileName, type ProfileView } from "./main";
 
 const has = (map: object, key: string): boolean => Object.prototype.hasOwnProperty.call(map, key);
 
@@ -55,17 +57,29 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     return this.plugin.os === "linux" ? ["win", "mac", "linux"] : ["win", "mac"];
   }
 
-  display(): void {
-    const { containerEl, plugin } = this;
-    containerEl.empty();
-    containerEl.addClass("os-hotkeys-settings");
+  /**
+   * The whole tab is one custom-rendered setting, so it shows up in settings search
+   * and Obsidian decides when to build and tear it down.
+   */
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    const { plugin } = this;
+    return [
+      {
+        name: t("heading"),
+        desc: t("intro", { os: OS_LABEL[plugin.os], file: `${profileName(plugin.os)}.json` }),
+        aliases: ["hotkey", "shortcut", "Windows", "macOS", "Linux", "단축키"],
+        render: (setting) => this.renderInto(setting),
+      },
+    ];
+  }
 
-    const os = OS_LABEL[plugin.os];
-    const intro = containerEl.createDiv("os-hotkeys-intro");
-    intro.createEl("p", { text: t("intro", { os, file: `${profileName(plugin.os)}.json` }) });
-    intro.createEl("p", { text: t("listNote"), cls: "os-hotkeys-muted" });
+  private renderInto(setting: Setting): () => void {
+    const { plugin } = this;
+    setting.settingEl.addClass("os-hotkeys-settings");
+    const root = setting.settingEl.createDiv("os-hotkeys-body");
+    root.createEl("p", { text: t("listNote"), cls: "os-hotkeys-muted" });
 
-    const toolbar = containerEl.createDiv("os-hotkeys-toolbar");
+    const toolbar = root.createDiv("os-hotkeys-toolbar");
     const search = toolbar.createEl("input", {
       type: "search",
       placeholder: t("filterPlaceholder"),
@@ -87,13 +101,25 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
       .createEl("button", { text: t("addCommand"), cls: "mod-cta" })
       .addEventListener("click", () => this.pickCommand());
 
-    this.tableEl = containerEl.createDiv("os-hotkeys-table-wrap");
+    const tableEl = root.createDiv("os-hotkeys-table-wrap");
+    this.tableEl = tableEl;
     this.unsubscribe?.();
-    this.unsubscribe = plugin.onProfilesChanged(() => {
+    const unsubscribe = plugin.onProfilesChanged(() => {
       // Don't pull the row out from under someone who is recording a hotkey.
       if (!this.capturingId) this.requestRender();
     });
+    this.unsubscribe = unsubscribe;
     void this.renderTable();
+
+    return () => {
+      unsubscribe();
+      // A newer render may already own these; only clear what this one set up.
+      if (this.unsubscribe === unsubscribe) this.unsubscribe = null;
+      if (this.tableEl === tableEl) {
+        this.stopCapture();
+        this.tableEl = null;
+      }
+    };
   }
 
   hide(): void {
@@ -102,6 +128,7 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     this.unsubscribe = null;
     this.pinned.clear();
     this.tableEl = null;
+    super.hide();
   }
 
   private async renderTable(): Promise<void> {
@@ -310,7 +337,7 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     // A scope with no parent swallows every key while recording, exactly like Obsidian's own recorder.
     const scope = new Scope();
     scope.register(null, null, (evt, ctx) => {
-      if (evt.isComposing || evt.keyCode === 229) return false;
+      if (evt.isComposing || evt.key === "Process") return false;
       const isMac = this.plugin.os === "mac";
       const modifiers = decompileModifiers(ctx.modifiers, isMac);
       const key = ctx.vkey;
@@ -387,7 +414,7 @@ class ConfirmModal extends Modal {
       .addButton((button) =>
         button
           .setButtonText(t("copyAllConfirm"))
-          .setWarning()
+          .setDestructive()
           .onClick(async () => {
             this.close();
             await this.onConfirm();
