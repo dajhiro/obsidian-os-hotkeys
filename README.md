@@ -35,13 +35,13 @@ Obsidian keeps custom hotkeys in a single file, `.obsidian/hotkeys.json`. While 
 
 ## Installation
 
-Until the plugin is listed in the community directory, install it manually:
+In Obsidian, open **Settings → Community plugins → Browse**, search for **OS Hotkeys**, then install and enable it. The plugin is also on the [community directory](https://community.obsidian.md/plugins/os-hotkeys).
 
-1. Download `os-hotkeys-<version>.zip` from the [latest release](https://github.com/dajhiro/obsidian-os-hotkeys/releases/latest).
-2. Unzip it and move the `os-hotkeys` folder into your vault's `.obsidian/plugins/` folder.
+To install it by hand:
+
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/dajhiro/obsidian-os-hotkeys/releases/latest).
+2. Put them in a new folder, `.obsidian/plugins/os-hotkeys/`, inside your vault.
 3. Restart Obsidian and turn on **OS Hotkeys** under **Settings → Community plugins**.
-
-With [BRAT](https://github.com/TfTHacker/obsidian42-brat), add `dajhiro/obsidian-os-hotkeys` to get updates automatically.
 
 ## Syncing
 
@@ -65,9 +65,9 @@ npm install
 npm run dev
 ```
 
-`npm run lint` runs Obsidian's lint rules, `npm run build` type-checks and builds `main.js`, and `npm run package` also creates `release/os-hotkeys-<version>.zip`.
+`npm run lint` runs Obsidian's lint rules, `npm run build` type-checks and builds `main.js`, and `npm run package` also creates a zip of the plugin folder under `release/` for local testing.
 
-To release, run `npm version patch` (or `minor`, `major`), push, and publish a GitHub release whose tag equals the new version, without a `v` prefix. GitHub Actions then builds the plugin and attaches `main.js`, `manifest.json`, `styles.css` and the zip to that release.
+To release, add a section for the new version to `CHANGELOG.md`, run `npm version patch` (or `minor`, `major`), push, and publish a GitHub release whose tag equals the new version, without a `v` prefix. GitHub Actions then builds the plugin, attaches `main.js`, `manifest.json` and `styles.css` with build attestations, and uses the changelog section as the release notes.
 
 ## License
 
@@ -106,11 +106,13 @@ Obsidian 단축키를 운영체제별로 따로 관리하는 플러그인입니�
 
 ### 설치
 
-1. [최신 릴리스](https://github.com/dajhiro/obsidian-os-hotkeys/releases/latest)에서 `os-hotkeys-<버전>.zip`을 받습니다.
-2. 압축을 풀어 `os-hotkeys` 폴더를 보관소의 `.obsidian/plugins/` 아래에 넣습니다.
-3. Obsidian을 다시 시작하고 **설정 → 커뮤니티 플러그인**에서 **OS Hotkeys**를 켭니다.
+Obsidian의 **설정 → 커뮤니티 플러그인 → 탐색**에서 **OS Hotkeys**를 검색해 설치하고 켭니다.
 
-[BRAT](https://github.com/TfTHacker/obsidian42-brat)에서는 `dajhiro/obsidian-os-hotkeys`를 추가하면 됩니다.
+직접 설치하려면:
+
+1. [최신 릴리스](https://github.com/dajhiro/obsidian-os-hotkeys/releases/latest)에서 `main.js`, `manifest.json`, `styles.css`를 받습니다.
+2. 보관소 안에 `.obsidian/plugins/os-hotkeys/` 폴더를 만들고 세 파일을 넣습니다.
+3. Obsidian을 다시 시작하고 **설정 → 커뮤니티 플러그인**에서 **OS Hotkeys**를 켭니다.
 
 ### 동기화
 

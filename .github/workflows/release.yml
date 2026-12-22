@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -33,16 +35,32 @@ jobs:
       - name: Build
         run: |
           npm ci
-          npm run package
+          npm run build
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          assets=(main.js manifest.json styles.css "release/os-hotkeys-$GITHUB_REF_NAME.zip")
-          # The release may already exist when it was drafted on GitHub; then only attach the files.
+          # Release notes are this version's section of CHANGELOG.md.
+          awk -v v="$GITHUB_REF_NAME" '$0 == "## " v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md | sed '/./,$!d' > notes.md
+          if [ ! -s notes.md ]; then echo "Version $GITHUB_REF_NAME" > notes.md; fi
+
+          assets=(main.js manifest.json styles.css)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # The release was published on GitHub: attach the files, and fill in the description if it was left empty.
             gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+            if [ -z "$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)" ]; then
+              gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+            fi
           else
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes "${assets[@]}"
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md "${assets[@]}"
           fi
+
+      # Signed proof that these exact files were built from this repository by this workflow.
+      - name: Attest release files
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css

@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.0.2
+
+- Release files now carry GitHub build attestations, and releases include notes.
+- Releases contain only the files Obsidian installs: `main.js`, `manifest.json` and `styles.css`.
+
+## 1.0.1
+
+- The settings tab appears in settings search.
+- Requires Obsidian 1.15.1 or later.
+- Code follows Obsidian's lint rules. README is in English, with Korean below.
+
+## 1.0.0
+
+- First release: a separate hotkey file per operating system, and a settings table that compares Windows and macOS hotkeys.
