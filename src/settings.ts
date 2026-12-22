@@ -67,10 +67,11 @@ export class OsHotkeysSettingTab extends PluginSettingTab {
     const target = OS_LABEL[plugin.os];
     return [
       // Replacing a whole profile is rare and cannot be undone, so it sits in its own
-      // section, away from the everyday controls, with a destructive button.
+      // section, away from the everyday controls, with a destructive button. The row's
+      // own name says what it is, so the section has no heading.
       {
         type: "group",
-        heading: t("copyAllHeading"),
+        id: "copy-all",
         items: this.columns()
           .filter((other) => other !== plugin.os)
           .map((other) => ({
